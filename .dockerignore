@@ -1,9 +1,5 @@
-.dockerdev/
-.dockerignore
-docker-compose.yml
-Makefile
-LICENSE
-.gitignore
-.editorconfig
-README.md
-.vscode/
+*
+!go.mod
+!go.sum
+!main.go
+!commit_messages.txt

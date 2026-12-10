@@ -1,0 +1,10 @@
+services:
+  app:
+    build:
+      context: .
+      target: dev
+    command: go run .
+    volumes:
+      - .:/app
+    ports:
+      - "9321:8080"

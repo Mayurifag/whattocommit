@@ -1,33 +1,19 @@
-FROM --platform=${BUILDPLATFORM:-linux/amd64} golang:alpine as builder
-
-ARG TARGETPLATFORM
-ARG BUILDPLATFORM
-ARG TARGETOS
-ARG TARGETARCH
-
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d AS dev
 WORKDIR /app
+COPY go.mod go.sum ./
+RUN go mod download
 
-ADD go.mod go.sum ./
+FROM dev AS build
+COPY main.go .
+ARG TARGETOS TARGETARCH TARGETVARIANT
+RUN --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH GOARM=${TARGETVARIANT#v} \
+    go build -trimpath -ldflags="-s -w" -o /whattocommit .
 
-RUN go mod download && \
-    echo "nobody:x:65534:65534:Nobody:/:" > /passwd_nobody
-
-ADD . .
-
-RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
-    go build -ldflags="-w -s" -o whattocommit main.go
-
-######################
-
-FROM --platform=${TARGETPLATFORM:-linux/amd64} scratch
-
+FROM scratch
 WORKDIR /app
-
-COPY --from=builder /app/whattocommit /app/whattocommit
-COPY --from=builder /app/commit_messages.txt /app/commit_messages.txt
-COPY --from=builder /passwd_nobody /etc/passwd
-
-USER nobody
-
+COPY --from=build /whattocommit /app/
+COPY commit_messages.txt .
+USER 65534:65534
 EXPOSE 8080
 ENTRYPOINT ["/app/whattocommit"]

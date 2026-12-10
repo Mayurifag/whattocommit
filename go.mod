@@ -1,11 +1,11 @@
 module github.com/Mayurifag/whattocommit
 
-go 1.21.3
+go 1.27.5
 
-require github.com/valyala/fasthttp v1.50.0
+require github.com/valyala/fasthttp v1.82.0
 
 require (
-	github.com/andybalholm/brotli v1.0.5 // indirect
-	github.com/klauspost/compress v1.16.3 // indirect
+	github.com/klauspost/compress v1.20.5 // indirect
+	github.com/molecule-man/go-brrr v1.3.2-0.20261101111244-7f3bd1ff320b // indirect
 	github.com/valyala/bytebufferpool v1.0.0 // indirect
 )

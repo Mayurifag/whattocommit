@@ -1,72 +1,47 @@
 package main
 
 import (
-	"bufio"
-	"fmt"
-	"math/rand"
+	"bytes"
+	"log"
+	"math/rand/v2"
 	"os"
-	"strings"
+	"strconv"
 
 	"github.com/valyala/fasthttp"
 )
 
-var (
-	commitMessages []string
-	commitMessagesLength int
-)
-
-func readCommitMessages() error {
-	file, err := os.Open("commit_messages.txt")
+func main() {
+	data, err := os.ReadFile("commit_messages.txt")
 	if err != nil {
-		fmt.Println("Error opening file:", err)
-		return err
+		log.Fatal(err)
 	}
-	defer file.Close()
-
-	scanner := bufio.NewScanner(file)
-	for scanner.Scan() {
-		line := scanner.Text()
-		if line != "" {
-			commitMessages = append(commitMessages, line)
+	var messages [][]byte
+	for line := range bytes.SplitSeq(data, []byte("\n")) {
+		line = bytes.TrimSuffix(line, []byte("\r"))
+		if len(line) > 0 {
+			messages = append(messages, line)
 		}
 	}
-
-	commitMessagesLength = len(commitMessages)
-
-	if err := scanner.Err(); err != nil {
-		fmt.Println("Error reading file:", err)
-		return err
+	if len(messages) == 0 {
+		log.Fatal("commit_messages.txt contains no messages")
 	}
+	all := bytes.Join(messages, []byte("\n"))
+	count := []byte(strconv.Itoa(len(messages)))
 
-	return nil
-}
-
-func requestHandler(ctx *fasthttp.RequestCtx) {
-	ctx.SetContentType("text/plain")
-	ctx.SetStatusCode(fasthttp.StatusOK)
-
-	switch string(ctx.Path()) {
-	case "/":
-		_, _ = ctx.WriteString(commitMessages[rand.Intn(commitMessagesLength)])
-	case "/all":
-		_, _ = ctx.WriteString(strings.Join(commitMessages, "\n"))
-	case "/number":
-		_, _ = ctx.WriteString(fmt.Sprint(commitMessagesLength))
-	}
-}
-
-func main() {
-	err := readCommitMessages()
+	err = fasthttp.ListenAndServe(":8080", func(ctx *fasthttp.RequestCtx) {
+		ctx.SetContentType("text/plain")
+		switch string(ctx.Path()) {
+		case "/":
+			ctx.Response.SetBodyRaw(messages[rand.IntN(len(messages))])
+		case "/all":
+			ctx.Response.SetBodyRaw(all)
+		case "/number":
+			ctx.Response.SetBodyRaw(count)
+		default:
+			ctx.NotFound()
+		}
+	})
 	if err != nil {
-		fmt.Println(err)
-		return
-	}
-
-	server := fasthttp.Server{
-		Handler: requestHandler,
-	}
-
-	if err := server.ListenAndServe(":8080"); err != nil {
-		fmt.Println("Error in ListenAndServe:", err)
+		log.Fatal(err)
 	}
 }

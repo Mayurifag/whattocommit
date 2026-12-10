@@ -1,6 +1,10 @@
-ARGS = $(filter-out $@,$(MAKECMDGOALS))
+.PHONY: provision down sh
 
-%:
-	@:
+provision:
+	docker compose up --build -d
 
-include ./.dockerdev/*.mk
+down:
+	docker compose down
+
+sh:
+	docker compose run --rm --no-deps app sh
