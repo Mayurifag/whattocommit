@@ -5,7 +5,6 @@ import (
 	"log"
 	"math/rand/v2"
 	"os"
-	"strconv"
 
 	"github.com/valyala/fasthttp"
 )
@@ -26,7 +25,6 @@ func main() {
 		log.Fatal("commit_messages.txt contains no messages")
 	}
 	all := bytes.Join(messages, []byte("\n"))
-	count := []byte(strconv.Itoa(len(messages)))
 
 	err = fasthttp.ListenAndServe(":8080", func(ctx *fasthttp.RequestCtx) {
 		ctx.SetContentType("text/plain")
@@ -35,8 +33,6 @@ func main() {
 			ctx.Response.SetBodyRaw(messages[rand.IntN(len(messages))])
 		case "/all":
 			ctx.Response.SetBodyRaw(all)
-		case "/number":
-			ctx.Response.SetBodyRaw(count)
 		default:
 			ctx.NotFound()
 		}
